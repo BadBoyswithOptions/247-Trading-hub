@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Command Center</title>
+<style>
+  :root {
+    --gold: #BA7517;
+    --gold-light: #FAEEDA;
+    --gold-text: #854F0B;
+    --red: #A32D2D;
+    --red-light: #FCEBEB;
+    --green: #27500A;
+    --green-light: #EAF3DE;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --purple: #3C3489;
+    --purple-light: #EEEDFE;
+    --bg: #0e0f11;
+    --bg2: #161819;
+    --bg3: #1e2022;
+    --bg4: #252729;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8e6e0;
+    --text2: #9c9a92;
+    --text3: #5f5e5a;
+    --up: #4caf6e;
+    --down: #e05555;
+    --neutral: #9c9a92;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; min-height: 100vh; }
+
+  /* Layout */
+  .page { max-width: 1400px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 12px; }
+  .card-inner { background: var(--bg3); border-radius: 8px; padding: 10px 13px; }
+  .sec-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+  .g4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .g5 { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; }
+  .flex { display: flex; align-items: center; gap: 8px; }
+  .flex-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  /* Typography */
+  .val-lg { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  .val-md { font-size: 18px; font-weight: 600; }
+  .val-sm { font-size: 14px; font-weight: 600; }
+  .lbl { font-size: 10px; color: var(--text3); margin-bottom: 3px; }
+  .sub { font-size: 11px; color: var(--text2); margin-top: 3px; }
+  .note { font-size: 11px; color: var(--text2); line-height: 1.5; margin-top: 4px; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .neutral { color: var(--neutral); }
+
+  /* Badges */
+  .badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; display: inline-block; white-space: nowrap; }
+  .b-red { background: #3d1515; color: #e05555; }
+  .b-ora { background: #2e1e08; color: #d4870a; }
+  .b-grn { background: #0e2a14; color: #4caf6e; }
+  .b-blu { background: #0e1e35; color: #5ba3e8; }
+  .b-pur { background: #1a1640; color: #9b95e8; }
+  .b-neu { background: var(--bg4); color: var(--text2); border: 0.5px solid var(--border2); }
+  .b-gold { background: #2e1e08; color: #d4870a; }
+
+  /* Buttons */
+  .btn { font-size: 12px; padding: 0 14px; height: 32px; border-radius: 8px; border: 0.5px solid var(--border2); cursor: pointer; background: var(--bg4); color: var(--text); font-weight: 500; transition: background 0.15s; white-space: nowrap; }
+  .btn:hover { background: #2e3032; }
+  .btn-gold { background: #2e1e08; border-color: var(--gold); color: #d4870a; }
+  .btn-gold:hover { background: #3a2510; }
+  .btn-sm { font-size: 11px; padding: 0 10px; height: 26px; border-radius: 6px; border: 0.5px solid var(--border); cursor: pointer; background: transparent; color: var(--text2); }
+  .btn-sm:hover { background: var(--bg3); color: var(--text); }
+
+  /* Inputs */
+  textarea, input, select {
+    font-family: inherit; font-size: 12px;
+    background: var(--bg3); color: var(--text);
+    border: 0.5px solid var(--border2); border-radius: 8px;
+    outline: none; transition: border-color 0.15s;
+  }
+  textarea:focus, input:focus, select:focus { border-color: var(--gold); }
+  textarea { resize: none; padding: 8px 11px; width: 100%; line-height: 1.5; }
+  input { height: 32px; padding: 0 10px; }
+  select { height: 32px; padding: 0 10px; }
+
+  /* Header */
+  .hdr { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .hdr-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .hdr-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .clock { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+  .clock-sub { font-size: 10px; color: var(--text3); text-align: right; }
+
+  /* Session pills */
+  .sess-pill { font-size: 10px; padding: 3px 9px; border-radius: 10px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+  .s-live { background: #0e2a14; color: #4caf6e; border: 0.5px solid #4caf6e44; }
+  .s-soon { background: #2e1e08; color: #d4870a; border: 0.5px solid #d4870a44; }
+  .s-closed { background: var(--bg4); color: var(--text3); border: 0.5px solid var(--border); }
+  .dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+  .dot-g { background: #4caf6e; } .dot-y { background: #d4870a; } .dot-r { background: var(--text3); }
+
+  /* Topstep rules bar */
+  .rules-bar { background: var(--bg3); border-radius: 8px; padding: 8px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; border-left: 3px solid var(--gold); border-radius: 0 8px 8px 0; }
+
+  /* Gold section */
+  .gold-grid { display: grid; grid-template-columns: 180px 160px 200px 1fr; gap: 16px; }
+  .level-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 0.5px solid var(--border); font-size: 12px; }
+  .level-row:last-child { border-bottom: none; }
+  .level-cur { font-weight: 600; color: var(--text); }
+  .signal-card { background: var(--bg3); border-radius: 8px; padding: 8px 11px; margin-bottom: 6px; }
+  .signal-title { font-size: 10px; color: var(--text3); margin-bottom: 3px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+  .signal-val { font-size: 12px; font-weight: 500; }
+
+  /* Macro row */
+  .macro-card { background: var(--bg3); border-radius: 10px; padding: 11px 13px; }
+  .vbar-wrap { height: 4px; background: var(--bg4); border-radius: 2px; margin: 6px 0 4px; overflow: hidden; }
+  .vbar { height: 100%; border-radius: 2px; transition: width 0.6s; }
+  .env-card { background: linear-gradient(135deg, #1a1612 0%, #1e1a10 100%); border: 0.5px solid var(--gold); border-radius: 10px; padding: 11px 13px; }
+
+  /* Warn/countdown */
+  .warn-bar { background: #3d1515; border: 0.5px solid var(--down); border-radius: 8px; padding: 8px 13px; margin-bottom: 8px; font-size: 12px; color: #e05555; display: none; align-items: center; gap: 8px; }
+  .cd-box { background: #2e1e08; border: 0.5px solid var(--gold); border-radius: 8px; padding: 7px 13px; margin-bottom: 8px; font-size: 12px; color: #d4870a; display: none; align-items: center; gap: 8px; }
+
+  /* Calendar */
+  .tab-row { display: flex; gap: 5px; margin-bottom: 10px; }
+  .tab { font-size: 11px; padding: 4px 12px; border-radius: 16px; border: 0.5px solid var(--border2); cursor: pointer; color: var(--text2); background: transparent; transition: all 0.15s; }
+  .tab:hover { background: var(--bg3); }
+  .tab.active { background: var(--bg4); color: var(--text); border-color: var(--gold); font-weight: 600; }
+  .erow { display: flex; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--border); align-items: flex-start; }
+  .erow:last-child { border-bottom: none; }
+  .etime { font-size: 11px; color: var(--text3); min-width: 64px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+  .ename { font-size: 12px; font-weight: 600; color: var(--text); }
+  .enote { font-size: 11px; color: var(--text2); margin-top: 2px; line-height: 1.4; }
+  .cal-scroll { max-height: 300px; overflow-y: auto; }
+  .cal-scroll::-webkit-scrollbar { width: 4px; }
+  .cal-scroll::-webkit-scrollbar-track { background: transparent; }
+  .cal-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* Checklist */
+  .chk-item { display: flex; align-items: flex-start; gap: 9px; padding: 7px 0; border-bottom: 0.5px solid var(--border); cursor: pointer; }
+  .chk-item:last-child { border-bottom: none; }
+  .chk-item:hover { opacity: 0.85; }
+  .chkbox { width: 16px; height: 16px; border: 0.5px solid var(--border2); border-radius: 4px; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+  .chkbox.on { background: var(--gold); border-color: var(--gold); }
+  .chktxt { font-size: 12px; color: var(--text); line-height: 1.4; }
+  .chktxt.done { color: var(--text3); text-decoration: line-through; }
+  .chk-progress { font-size: 11px; color: var(--text2); }
+
+  /* Strategy vault */
+  .rule-card { background: var(--bg3); border-radius: 8px; padding: 9px 12px; margin-bottom: 6px; border-left: 2px solid var(--gold); }
+  .rule-title { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .rule-body { font-size: 12px; color: var(--text); line-height: 1.5; }
+
+  /* Mag 7 */
+  .mag-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid var(--border); }
+  .mag-row:last-child { border-bottom: none; }
+
+  /* Trade log */
+  .stat-box { background: var(--bg3); border-radius: 8px; padding: 10px 12px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 700; }
+  .stat-lbl { font-size: 10px; color: var(--text3); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .tag-btn { font-size: 10px; padding: 3px 8px; border-radius: 6px; border: 0.5px solid var(--border2); cursor: pointer; background: transparent; color: var(--text2); transition: all 0.12s; }
+  .tag-btn:hover { background: var(--bg4); }
+  .tag-btn.on { background: #2e1e08; border-color: var(--gold); color: #d4870a; }
+  .trade-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .trade-tbl th { font-size: 10px; color: var(--text3); font-weight: 600; text-align: left; padding: 5px 8px; border-bottom: 0.5px solid var(--border2); text-transform: uppercase; letter-spacing: 0.05em; }
+  .trade-tbl td { padding: 6px 8px; border-bottom: 0.5px solid var(--border); vertical-align: top; }
+  .trade-tbl tr:last-child td { border-bottom: none; }
+  .trade-scroll { max-height: 260px; overflow-y: auto; }
+  .trade-scroll::-webkit-scrollbar { width: 4px; }
+  .trade-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* Review section */
+  .review-card { background: var(--bg3); border-radius: 8px; padding: 10px 13px; }
+
+  /* Divider */
+  .divider { border: none; border-top: 0.5px solid var(--border); margin: 12px 0; }
+
+  /* Scrollbar global */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* Gold accent line */
+  .gold-line { border-left: 2px solid var(--gold); padding-left: 10px; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .gold-grid { grid-template-columns: 1fr 1fr; }
+    .g4, .g5 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .g3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .gold-grid, .g2, .g3, .g4, .g5 { grid-template-columns: 1fr; }
+    .page { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- HEADER -->
+<div class="card">
+  <div class="hdr">
+    <div>
+      <div class="flex" style="gap:10px;margin-bottom:3px;">
+        <div class="hdr-title" style="color: #d4870a;">&#9670; Trading Command Center</div>
+      </div>
+      <div class="hdr-sub" id="hdrDate">—</div>
+    </div>
+    <div class="flex" style="gap:12px;flex-wrap:wrap;">
+      <div id="sessPills" class="flex-wrap" style="gap:5px;"></div>
+      <div style="text-align:right;">
+        <div class="clock" id="liveClock">--:--:--</div>
+        <div class="clock-sub">EST · <span id="lastUpd">—</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="rules-bar">
+    <span style="font-size:10px;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;">Topstep</span>
+    <span class="badge b-red">Know your daily loss limit before you open a position</span>
+    <span class="badge b-ora">1–2 contracts max until you're consistent</span>
+    <span class="badge b-grn">Trailing drawdown — protect the account first</span>
+    <div style="margin-left:auto;display:flex;gap:6px;">
+      <button class="btn-gold" onclick="refreshAll()">&#8635; Refresh data</button>
+    </div>
+  </div>
+</div>
+
+<!-- GOLD SECTION -->
+<div class="sec-label">&#9670; Gold (GC) — primary instrument</div>
+<div class="card">
+  <div class="gold-grid">
+    <div>
+      <div class="lbl">GC Futures price</div>
+      <div class="val-lg" id="goldPx">—</div>
+      <div class="sub" id="goldChg">—</div>
+      <div style="margin-top:10px;" id="goldBiasPill"></div>
+    </div>
+    <div>
+      <div class="lbl">Key levels (pivot)</div>
+      <div class="level-row"><span style="color:var(--text3);">R2</span><span id="gR2" class="val-sm">—</span></div>
+      <div class="level-row"><span style="color:var(--text3);">R1</span><span id="gR1" class="val-sm">—</span></div>
+      <div class="level-row level-cur"><span>Current</span><span id="gCur">—</span></div>
+      <div class="level-row"><span style="color:var(--text3);">S1</span><span id="gS1" class="val-sm">—</span></div>
+      <div class="level-row"><span style="color:var(--text3);">S2</span><span id="gS2" class="val-sm">—</span></div>
+    </div>
+    <div>
+      <div class="lbl">Live macro signals</div>
+      <div class="signal-card">
+        <div class="signal-title">DXY relationship</div>
+        <div class="signal-val" id="dxySignal">Loading...</div>
+      </div>
+      <div class="signal-card">
+        <div class="signal-title">Yield pressure</div>
+        <div class="signal-val" id="tnxSignal">Loading...</div>
+      </div>
+      <div class="signal-card">
+        <div class="signal-title">Active session</div>
+        <div class="signal-val" id="sessSignal">Calculating...</div>
+      </div>
+    </div>
+    <div>
+      <div class="lbl" style="margin-bottom:4px;">Today's Gold bias — write this before you trade</div>
+      <textarea id="goldBiasNote" rows="4" placeholder="Write your bias before the session opens...&#10;&#10;e.g. 'Looking for London rejection at R1 ~2380. Bias long on any pullback to S1 with a BOS confirmation. Invalidated if price breaks below 2355 on a close.'"></textarea>
+      <div style="margin-top:7px;">
+        <div class="lbl">Invalidation level — what flips your bias?</div>
+        <input id="invalidLevel" type="text" placeholder="e.g. Break and close below 2355 = flip bearish or stand aside" style="width:100%;" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MACRO CONTEXT -->
+<div class="sec-label">&#9670; Macro context — know the environment before every trade</div>
+<div class="g5" style="margin-bottom:12px;">
+  <div class="macro-card">
+    <div class="lbl">DXY (Dollar Index)</div>
+    <div class="val-md" id="dxyV">—</div>
+    <div class="sub" id="dxyC">—</div>
+    <div class="note" id="dxyN">Loading...</div>
+  </div>
+  <div class="macro-card">
+    <div class="lbl">10-yr Treasury yield</div>
+    <div class="val-md" id="tnxV">—</div>
+    <div class="sub" id="tnxC">—</div>
+    <div class="note" id="tnxN">Loading...</div>
+  </div>
+  <div class="macro-card">
+    <div class="lbl">VIX — fear index</div>
+    <div class="val-md" id="vixV">—</div>
+    <div class="sub" id="vixC">—</div>
+    <div class="vbar-wrap"><div class="vbar" id="vixBar" style="width:0%;background:#888;"></div></div>
+    <div style="font-size:11px;margin-top:2px;" id="vixR">—</div>
+  </div>
+  <div class="macro-card">
+    <div class="lbl">GVZ — Gold volatility</div>
+    <div class="val-md" id="gvzV">—</div>
+    <div class="sub" id="gvzC">—</div>
+    <div class="note" id="gvzN">Loading...</div>
+  </div>
+  <div class="env-card">
+    <div class="lbl" style="color:var(--gold);">Overall environment</div>
+    <div class="val-md" id="envLabel" style="margin-top:4px;">Calculating...</div>
+    <div class="note" id="envNote" style="margin-top:5px;">—</div>
+  </div>
+</div>
+
+<!-- CALENDAR + CHECKLIST -->
+<div class="g2">
+  <div>
+    <div class="sec-label">&#9670; Economic calendar — red &amp; orange events (ForexFactory)</div>
+    <div class="card">
+      <div class="warn-bar" id="warnBar"><span style="font-size:14px;">&#9888;</span><span id="warnTxt"></span></div>
+      <div class="cd-box" id="cdBox"><span>Next high-impact:</span><span id="cdName" style="font-weight:600;"></span><span id="cdTime" style="margin-left:auto;font-weight:700;color:#d4870a;"></span></div>
+      <div class="tab-row" id="calTabs"></div>
+      <div class="cal-scroll" id="calBody"></div>
+    </div>
+  </div>
+  <div>
+    <div class="sec-label">&#9670; Pre-market checklist — complete before every session</div>
+    <div class="card">
+      <div class="flex" style="justify-content:space-between;margin-bottom:8px;">
+        <div class="chk-progress" id="chkProgress">0 / 9 complete</div>
+        <button class="btn-sm" onclick="resetChecks()">Reset for today</button>
+      </div>
+      <div id="chkList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- STRATEGY VAULT -->
+<div class="sec-label">&#9670; Strategy vault — your edge, documented</div>
+<div class="card">
+  <div class="g2">
+    <div>
+      <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--gold);">Gold confluence rules</div>
+      <div class="rule-card">
+        <div class="rule-title">Rule 1 — top-down direction</div>
+        <div class="rule-body">Check 4H/Daily first. Trade WITH the trend direction only. No counter-trend trades until you have 3+ months of consistency.</div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-title">Rule 2 — minimum confluence</div>
+        <div class="rule-body">Need at least 3 of 5: key S/R level + prior reaction zone + BOS or CHoCH + candle confirmation (wick/engulf) + session alignment.</div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-title">Rule 3 — session filter</div>
+        <div class="rule-body">Best setups form at London open (3–5 AM EST) and NY open (8–10 AM EST). Asia builds the range — don't chase it.</div>
+      </div>
+      <div class="rule-card">
+        <div class="rule-title">Rule 4 — news filter</div>
+        <div class="rule-body">No entries 30 min before/after red calendar events. Check the calendar before EVERY trade. When in doubt, stand aside.</div>
+      </div>
+      <div style="margin-top:10px;">
+        <div class="lbl">Add a rule you've learned from your trades</div>
+        <textarea id="newRule" rows="2" placeholder="Write a rule here — from a mistake, a win, or something you noticed in the market..."></textarea>
+        <button class="btn btn-gold" style="margin-top:6px;width:100%;" onclick="addRule()">Save rule to vault</button>
+      </div>
+      <div id="customRules" style="margin-top:6px;"></div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--gold);">Session notes + NQ/ES context</div>
+      <div class="lbl">Invalidation — what flips your bias today?</div>
+      <textarea id="invalidNote" rows="3" style="margin-bottom:8px;" placeholder="e.g. If DXY breaks above 104.5 and Gold can't hold 2370 support, I flip bearish or stand aside entirely."></textarea>
+      <div class="lbl">NQ / ES read today</div>
+      <textarea id="nqNote" rows="3" style="margin-bottom:10px;" placeholder="e.g. NQ rejected 19200 resistance. NVDA and MSFT both red pre-market. Risk-off environment — supports Gold long bias."></textarea>
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px;color:var(--gold);">Mag 7 pulse — NQ drivers</div>
+      <div id="mag7body"><div class="note">Loading...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TRADE LOG -->
+<div class="sec-label">&#9670; Trade log — build data on yourself</div>
+<div class="card">
+  <div class="g4" style="margin-bottom:12px;">
+    <div class="stat-box"><div class="stat-num" id="statTrades">0</div><div class="stat-lbl">Trades today</div></div>
+    <div class="stat-box"><div class="stat-num up" id="statWins">0</div><div class="stat-lbl">Wins</div></div>
+    <div class="stat-box"><div class="stat-num down" id="statLosses">0</div><div class="stat-lbl">Losses</div></div>
+    <div class="stat-box"><div class="stat-num" id="statWR">—</div><div class="stat-lbl">Win rate</div></div>
+  </div>
+
+  <div class="flex-wrap" style="margin-bottom:8px;gap:6px;">
+    <select id="logInstr" style="flex:1;min-width:100px;"><option value="">Instrument</option><option>GC (Gold)</option><option>NQ</option><option>ES</option></select>
+    <select id="logDir" style="flex:1;min-width:90px;"><option value="">Direction</option><option>Long</option><option>Short</option></select>
+    <input id="logEntry" type="text" placeholder="Entry price" style="flex:1;min-width:80px;" />
+    <input id="logExit" type="text" placeholder="Exit price" style="flex:1;min-width:80px;" />
+    <select id="logResult" style="flex:1;min-width:100px;"><option value="">Result</option><option>Win</option><option>Loss</option><option>Breakeven</option></select>
+  </div>
+
+  <div class="lbl">Confluence tags — what fired on this trade?</div>
+  <div class="flex-wrap" style="gap:5px;margin-bottom:8px;" id="tagRow">
+    <button class="tag-btn" onclick="toggleTag(this)">S/R level</button>
+    <button class="tag-btn" onclick="toggleTag(this)">Prior reaction zone</button>
+    <button class="tag-btn" onclick="toggleTag(this)">BOS</button>
+    <button class="tag-btn" onclick="toggleTag(this)">CHoCH</button>
+    <button class="tag-btn" onclick="toggleTag(this)">Rejection wick</button>
+    <button class="tag-btn" onclick="toggleTag(this)">Engulfing candle</button>
+    <button class="tag-btn" onclick="toggleTag(this)">Volume spike</button>
+    <button class="tag-btn" onclick="toggleTag(this)">London open</button>
+    <button class="tag-btn" onclick="toggleTag(this)">NY open</button>
+    <button class="tag-btn" onclick="toggleTag(this)">News catalyst</button>
+    <button class="tag-btn" onclick="toggleTag(this)">4H alignment</button>
+    <button class="tag-btn" onclick="toggleTag(this)">Daily level</button>
+  </div>
+
+  <div class="flex-wrap" style="gap:6px;margin-bottom:10px;">
+    <textarea id="logNotes" rows="2" style="flex:1;min-width:200px;" placeholder="Setup notes — what you saw, why you entered, what the market did, what you learned..."></textarea>
+    <button class="btn btn-gold" style="height:auto;padding:8px 18px;align-self:stretch;" onclick="logTrade()">Log trade</button>
+  </div>
+
+  <div class="trade-scroll" id="tradeHistory">
+    <div class="note" style="padding:8px 0;">No trades logged yet — your first log will appear here.</div>
+  </div>
+
+  <hr class="divider">
+
+  <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--gold);">Weekly review — do this every Sunday</div>
+  <div class="g3" style="gap:8px;">
+    <div class="review-card">
+      <div class="lbl">What worked this week?</div>
+      <textarea id="rev1" rows="3" placeholder="Setups, sessions, confluences that produced wins. What was your best trade and why?"></textarea>
+    </div>
+    <div class="review-card">
+      <div class="lbl">What broke my rules / didn't work?</div>
+      <textarea id="rev2" rows="3" placeholder="Trades against the trend, chased entries, ignored the news calendar, overtraded..."></textarea>
+    </div>
+    <div class="review-card">
+      <div class="lbl">One adjustment for next week</div>
+      <textarea id="rev3" rows="3" placeholder="One specific, concrete thing you will do differently. Write it like a rule."></textarea>
+    </div>
+  </div>
+</div>
+
+<div style="font-size:10px;color:var(--text3);text-align:center;padding:10px 0 4px;line-height:1.7;">
+  Market data via Yahoo Finance (delayed ~15 min) &nbsp;·&nbsp; Key levels are pivot-calculated from prior close &nbsp;·&nbsp; For real-time GC futures use TradingView or your broker alongside this dashboard<br>
+  Built for Topstep funded account trading &nbsp;·&nbsp; Gold (GC) primary &nbsp;·&nbsp; NQ &amp; ES secondary
+</div>
+
+</div><!-- end page -->
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+
+const SESS = [
+  { id:'asia',   name:'Asia',     start:19, end:28,  note:'Range building. Late session Gold vol picks up.' },
+  { id:'london', name:'London',   start:3,  end:12,  note:'Best Gold moves. BOS + rejection plays strongest here.' },
+  { id:'ny',     name:'New York', start:8,  end:17,  note:'High vol. London/NY overlap 8–12 EST is prime window.' }
+];
+
+const CAL = {
+  Mon:[
+    {t:'All day', n:'Fed member speeches',          note:'Any hawkish/dovish language = instant Gold & bond reaction. Watch headlines.',         imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'Chicago Fed Activity Index',   note:'Broad economic snapshot. Sets tone but rarely a standalone mover.',                    imp:'med',  inst:['ES']},
+  ],
+  Tue:[
+    {t:'8:30 AM', n:'CB Consumer Confidence',       note:'Weak number = safe haven Gold bid. Strong = risk-on, pressure on Gold.',               imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'Durable Goods Orders',         note:'Weak manufacturing demand = dollar softens = Gold tailwind.',                          imp:'med',  inst:['GC','ES']},
+    {t:'10:00 AM',n:'JOLTS Job Openings',           note:'Hot labor market = hawkish Fed expectations = pressure on Gold.',                      imp:'high', inst:['GC','NQ','ES']},
+    {t:'10:00 AM',n:'New Home Sales',               note:'Housing sector health indicator.',                                                     imp:'med',  inst:['ES']},
+  ],
+  Wed:[
+    {t:'8:15 AM', n:'ADP Non-Farm Employment',      note:'Pre-NFP labor signal. Big miss or beat moves Gold 10–20 pts immediately.',             imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'GDP (Advance / Prelim / Final)',note:'Biggest macro read of the quarter. Major vol event — size down or step aside.',       imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'Trade Balance',                note:'Wide deficit = dollar weakness = Gold tailwind.',                                      imp:'med',  inst:['GC']},
+    {t:'10:00 AM',n:'ISM Services PMI',             note:'Services = 70% of US GDP. Major mover when it misses or beats significantly.',         imp:'high', inst:['GC','NQ','ES']},
+    {t:'10:30 AM',n:'EIA Crude Oil Inventories',    note:'Energy supply data. Indirect Gold correlation via inflation expectations.',             imp:'med',  inst:['GC']},
+    {t:'2:00 PM', n:'FOMC Rate Decision',           note:'Most powerful event of the month. No new trades 30 min before/after.',                 imp:'high', inst:['GC','NQ','ES']},
+    {t:'2:30 PM', n:'Fed Press Conference',         note:'Follow-on vol after rate decision. Every word Powell says moves markets.',              imp:'high', inst:['GC','NQ','ES']},
+    {t:'2:00 PM', n:'FOMC Meeting Minutes',         note:'Released 3 weeks after meeting. Reveals internal Fed debate on rates.',                imp:'high', inst:['GC','NQ','ES']},
+  ],
+  Thu:[
+    {t:'8:30 AM', n:'Initial Jobless Claims',       note:'Every Thursday. Above 250K = Gold bullish. Most consistent weekly mover.',             imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'Continuing Claims',            note:'Sustained unemployment picture. Released alongside Initial Claims.',                   imp:'med',  inst:['GC','ES']},
+    {t:'8:30 AM', n:'Core PCE Price Index',         note:"Fed's preferred inflation gauge. Most important inflation print of the month.",         imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'PPI — Producer Price Index',   note:'Upstream inflation. Leading indicator for CPI. Big Gold mover on surprises.',          imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'Retail Sales',                 note:'Consumer spending is the economy\'s pulse. Moves everything on big surprises.',        imp:'high', inst:['GC','NQ','ES']},
+    {t:'10:00 AM',n:'ISM Manufacturing PMI',        note:'Factory sector health. Weak reading = risk-off = Gold bid.',                          imp:'med',  inst:['GC','ES']},
+    {t:'10:00 AM',n:'Pending Home Sales',           note:'Housing forward indicator.',                                                          imp:'med',  inst:['ES']},
+  ],
+  Fri:[
+    {t:'8:30 AM', n:'Non-Farm Payrolls (NFP)',      note:'Biggest monthly event. Gold moves 20–40 pts on release. Do NOT be in a trade.',        imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'Unemployment Rate',            note:'Released simultaneously with NFP. Compound volatility — double the risk.',              imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'Average Hourly Earnings',      note:'Wage inflation signal. Hot number = hawkish = Gold pressure. Released with NFP.',       imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'CPI — Consumer Price Index',   note:'Monthly inflation print. Single biggest Gold mover outside of FOMC.',                  imp:'high', inst:['GC','NQ','ES']},
+    {t:'8:30 AM', n:'Core CPI (ex food & energy)',  note:'Stripped inflation. Fed watches this most closely for policy decisions.',              imp:'high', inst:['GC','NQ','ES']},
+    {t:'10:00 AM',n:'Michigan Consumer Sentiment',  note:'Inflation expectations component moves Gold. Watch the 1-year inflation sub-index.',   imp:'med',  inst:['GC','ES']},
+  ]
+};
+
+const MAG7 = [
+  {t:'AAPL', n:'Apple',    w:'~11% NQ weight'},
+  {t:'NVDA', n:'Nvidia',   w:'AI leader, high vol'},
+  {t:'MSFT', n:'Microsoft',w:'~10% NQ weight'},
+  {t:'AMZN', n:'Amazon',   w:'AWS + e-comm'},
+  {t:'META', n:'Meta',     w:'Ad revenue bellwether'},
+  {t:'GOOGL',n:'Alphabet', w:'Search + cloud'},
+  {t:'TSLA', n:'Tesla',    w:'High beta, vol driver'},
+];
+
+const CHECKS = [
+  'Check 4H & Daily Gold chart — what is the macro trend direction?',
+  'Mark key S/R levels and prior reaction zones on Gold chart',
+  'Check DXY direction — does it align with or oppose your Gold bias?',
+  'Check 10-yr Treasury yield direction (rising = Gold headwind)',
+  'Check VIX level — above 20 = reduce position size',
+  'Review today\'s red/orange calendar events and their exact EST times',
+  'Identify which session(s) you plan to trade today',
+  'Set your Topstep max daily loss limit before opening any position',
+  'Write today\'s Gold bias and invalidation level in the section above',
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+
+let chkState = new Array(CHECKS.length).fill(false);
+let trades = [];
+let customRules = [];
+let activeDay = null;
+
+// ── CLOCK + SESSIONS ──────────────────────────────────────────────────────────
+
+function getEST() {
+  return new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+}
+function getESTH() {
+  const d = getEST(); return d.getHours() + d.getMinutes() / 60;
+}
+function todayKey() {
+  const d = getEST(), day = d.getDay();
+  if (day === 0 || day === 6) return 'Mon';
+  return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][day];
+}
+
+function updateClock() {
+  const d = getEST();
+  document.getElementById('liveClock').textContent =
+    d.toLocaleTimeString('en-US', { hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  document.getElementById('hdrDate').textContent =
+    d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  updateSessions();
+  updateCountdown();
+}
+
+function updateSessions() {
+  const h = getESTH();
+  const pills = document.getElementById('sessPills');
+  let sigTxt = 'Between sessions — no major session open';
+  pills.innerHTML = SESS.map(s => {
+    let inSess, soon;
+    if (s.start >= 19) {
+      inSess = h >= 19 || h < (s.end - 24);
+      soon = !inSess && h >= 18.5 && h < 19;
+    } else {
+      inSess = h >= s.start && h < s.end;
+      soon = !inSess && h >= s.start - 0.5 && h < s.start;
+    }
+    if (inSess) sigTxt = s.name + ' session — ' + s.note;
+    const cls = inSess ? 's-live' : soon ? 's-soon' : 's-closed';
+    const dot = inSess ? 'dot-g' : soon ? 'dot-y' : 'dot-r';
+    return `<span class="sess-pill ${cls}"><span class="dot ${dot}"></span>${s.name}${inSess?' LIVE':soon?' soon':''}</span>`;
+  }).join('');
+  const sig = document.getElementById('sessSignal');
+  if (sig) { sig.textContent = sigTxt; sig.className = 'signal-val'; }
+}
+
+function updateCountdown() {
+  const today = todayKey();
+  const evts = (CAL[today] || []).filter(e => e.imp === 'high');
+  const d = getEST();
+  const h = d.getHours(), m = d.getMinutes();
+  let next = null, minDiff = Infinity;
+  evts.forEach(e => {
+    const parts = e.t.match(/(\d+):(\d+)\s*(AM|PM)/i);
+    if (!parts) return;
+    let eh = parseInt(parts[1]), em = parseInt(parts[2]);
+    if (parts[3].toUpperCase() === 'PM' && eh !== 12) eh += 12;
+    if (parts[3].toUpperCase() === 'AM' && eh === 12) eh = 0;
+    const diff = (eh * 60 + em) - (h * 60 + m);
+    if (diff > 0 && diff < minDiff) { minDiff = diff; next = { name: e.n, diff }; }
+  });
+  const cdBox = document.getElementById('cdBox');
+  const warnBar = document.getElementById('warnBar');
+  if (next) {
+    cdBox.style.display = 'flex';
+    document.getElementById('cdName').textContent = next.name;
+    const mins = next.diff;
+    document.getElementById('cdTime').textContent = mins < 60 ? `${mins}m away` : `${Math.floor(mins/60)}h ${mins % 60}m away`;
+    const warn = mins <= 30;
+    warnBar.style.display = warn ? 'flex' : 'none';
+    if (warn) document.getElementById('warnTxt').textContent =
+      `⚠ High-impact event in ${mins} min — avoid new entries. Wait until after the release and the initial spike.`;
+  } else {
+    cdBox.style.display = 'none';
+    warnBar.style.display = 'none';
+  }
+}
+
+// ── CALENDAR ──────────────────────────────────────────────────────────────────
+
+function buildCalTabs() {
+  const today = todayKey(); activeDay = today;
+  const el = document.getElementById('calTabs');
+  el.innerHTML = ['Mon','Tue','Wed','Thu','Fri'].map(d =>
+    `<button class="tab ${d===today?'active':''}" onclick="switchDay('${d}',this)">${d}</button>`
+  ).join('');
+  renderCal();
+}
+
+function switchDay(d, el) {
+  activeDay = d;
+  document.querySelectorAll('#calTabs .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderCal();
+}
+
+function renderCal() {
+  const evts = CAL[activeDay] || [];
+  document.getElementById('calBody').innerHTML = evts.map(e => `
+    <div class="erow">
+      <div class="etime">${e.t}</div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:3px;">
+          <span class="ename">${e.n}</span>
+          <span class="badge ${e.imp==='high'?'b-red':'b-ora'}">${e.imp==='high'?'RED':'ORANGE'}</span>
+          ${e.inst.map(i=>`<span class="badge b-neu">${i}</span>`).join('')}
+        </div>
+        <div class="enote">${e.note}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ── CHECKLIST ─────────────────────────────────────────────────────────────────
+
+function renderChecks() {
+  const done = chkState.filter(Boolean).length;
+  document.getElementById('chkProgress').textContent = `${done} / ${CHECKS.length} complete`;
+  document.getElementById('chkList').innerHTML = CHECKS.map((c, i) => `
+    <div class="chk-item" onclick="toggleChk(${i})">
+      <div class="chkbox ${chkState[i]?'on':''}">
+        ${chkState[i]?'<svg width="9" height="7" viewBox="0 0 9 7" fill="none"><path d="M1 3.5L3 5.5L8 1" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}
+      </div>
+      <div class="chktxt ${chkState[i]?'done':''}">${c}</div>
+    </div>`).join('');
+}
+
+function toggleChk(i) { chkState[i] = !chkState[i]; renderChecks(); }
+function resetChecks() { chkState.fill(false); renderChecks(); }
+
+// ── STRATEGY VAULT ────────────────────────────────────────────────────────────
+
+function addRule() {
+  const txt = document.getElementById('newRule').value.trim();
+  if (!txt) return;
+  customRules.push(txt);
+  document.getElementById('newRule').value = '';
+  renderCustomRules();
+}
+
+function renderCustomRules() {
+  document.getElementById('customRules').innerHTML = customRules.map((r, i) => `
+    <div class="rule-card" style="display:flex;gap:6px;align-items:flex-start;">
+      <div style="flex:1">
+        <div class="rule-title">My rule ${customRules.length - i}</div>
+        <div class="rule-body">${r}</div>
+      </div>
+      <button class="btn-sm" onclick="deleteRule(${i})">✕</button>
+    </div>`).join('');
+}
+
+function deleteRule(i) { customRules.splice(i, 1); renderCustomRules(); }
+
+// ── TRADE LOG ─────────────────────────────────────────────────────────────────
+
+function toggleTag(el) { el.classList.toggle('on'); }
+
+function logTrade() {
+  const instr  = document.getElementById('logInstr').value;
+  const dir    = document.getElementById('logDir').value;
+  const entry  = document.getElementById('logEntry').value;
+  const exit   = document.getElementById('logExit').value;
+  const result = document.getElementById('logResult').value;
+  const notes  = document.getElementById('logNotes').value;
+  const tags   = Array.from(document.querySelectorAll('#tagRow .tag-btn.on')).map(t => t.textContent);
+  if (!instr || !dir || !result) { alert('Please select instrument, direction, and result.'); return; }
+  const now = getEST().toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+  trades.unshift({ instr, dir, entry, exit, result, notes, tags, time: now });
+  ['logInstr','logDir','logEntry','logExit','logResult'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('logNotes').value = '';
+  document.querySelectorAll('#tagRow .tag-btn.on').forEach(t => t.classList.remove('on'));
+  updateStats(); renderTrades();
+}
+
+function updateStats() {
+  const wins   = trades.filter(t => t.result === 'Win').length;
+  const losses = trades.filter(t => t.result === 'Loss').length;
+  document.getElementById('statTrades').textContent  = trades.length;
+  document.getElementById('statWins').textContent    = wins;
+  document.getElementById('statLosses').textContent  = losses;
+  document.getElementById('statWR').textContent      = trades.length ? Math.round(wins / trades.length * 100) + '%' : '—';
+}
+
+function renderTrades() {
+  const el = document.getElementById('tradeHistory');
+  if (!trades.length) { el.innerHTML = '<div class="note" style="padding:8px 0;">No trades logged yet.</div>'; return; }
+  el.innerHTML = `<table class="trade-tbl"><thead><tr>
+    <th>Time</th><th>Instrument</th><th>Dir</th><th>Entry</th><th>Exit</th><th>Result</th><th>Confluence</th><th>Notes</th>
+  </tr></thead><tbody>` + trades.map(t => `<tr>
+    <td style="color:var(--text3);white-space:nowrap;">${t.time}</td>
+    <td style="font-weight:600;">${t.instr}</td>
+    <td><span class="badge ${t.dir==='Long'?'b-grn':'b-red'}">${t.dir}</span></td>
+    <td style="white-space:nowrap;">${t.entry||'—'}</td>
+    <td style="white-space:nowrap;">${t.exit||'—'}</td>
+    <td><span class="badge ${t.result==='Win'?'b-grn':t.result==='Loss'?'b-red':'b-neu'}">${t.result}</span></td>
+    <td style="color:var(--text2);font-size:10px;">${t.tags.length ? t.tags.join(', ') : '—'}</td>
+    <td style="color:var(--text2);max-width:160px;">${t.notes||'—'}</td>
+  </tr>`).join('') + '</tbody></table>';
+}
+
+// ── MARKET DATA ───────────────────────────────────────────────────────────────
+
+async function fetchQ(sym) {
+  try {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=2d`;
+    const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+    const j = await r.json();
+    const q = JSON.parse(j.contents).chart.result[0].meta;
+    const price = q.regularMarketPrice, prev = q.chartPreviousClose;
+    return { price, prev, change: price - prev, pct: ((price - prev) / prev) * 100 };
+  } catch(e) { return null; }
+}
+
+function fmt(n, d=2) { return n != null ? n.toFixed(d) : '—'; }
+function fmtPct(n) { return n != null ? (n > 0 ? '+' : '') + n.toFixed(2) + '%' : '—'; }
+function cc(n) { return n > 0 ? 'up' : n < 0 ? 'down' : 'neutral'; }
+function chgStr(q, dec=2) { return (q.change > 0 ? '+' : '') + fmt(q.change, dec) + ' (' + fmtPct(q.pct) + ')'; }
+
+async function loadGold() {
+  const q = await fetchQ('GC=F');
+  if (!q) { document.getElementById('goldPx').textContent = 'Unavailable'; return null; }
+  const p = q.price;
+  document.getElementById('goldPx').textContent = '$' + p.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  const cEl = document.getElementById('goldChg');
+  cEl.textContent = (q.change > 0 ? '+' : '') + fmt(q.change) + ' (' + fmtPct(q.pct) + ') today';
+  cEl.className = cc(q.change);
+  document.getElementById('gCur').textContent = '$' + fmt(p);
+  document.getElementById('gR1').textContent = '$' + fmt(p + 15);
+  document.getElementById('gR2').textContent = '$' + fmt(p + 35);
+  document.getElementById('gS1').textContent = '$' + fmt(p - 15);
+  document.getElementById('gS2').textContent = '$' + fmt(p - 35);
+  document.getElementById('goldBiasPill').innerHTML =
+    `<span class="badge ${q.change > 0 ? 'b-grn' : 'b-red'}">${q.change > 0 ? '▲ Bullish day bias' : '▼ Bearish day bias'}</span>`;
+  return q;
+}
+
+async function loadDXY() {
+  const q = await fetchQ('DX-Y.NYB');
+  if (!q) return null;
+  document.getElementById('dxyV').textContent = fmt(q.price);
+  const cEl = document.getElementById('dxyC'); cEl.textContent = chgStr(q); cEl.className = 'sub ' + cc(q.change);
+  let sig, cls;
+  if (q.change > 0.2)       { sig = 'Rising — bearish pressure on Gold'; cls = 'down'; }
+  else if (q.change < -0.2) { sig = 'Falling — tailwind for Gold'; cls = 'up'; }
+  else                       { sig = 'Flat — neutral Gold signal'; cls = 'neutral'; }
+  const nEl = document.getElementById('dxyN'); nEl.textContent = sig; nEl.className = 'note ' + cls;
+  const sEl = document.getElementById('dxySignal'); sEl.textContent = sig; sEl.className = 'signal-val ' + cls;
+  return q;
+}
+
+async function loadTNX() {
+  const q = await fetchQ('^TNX');
+  if (!q) return null;
+  document.getElementById('tnxV').textContent = fmt(q.price) + '%';
+  const cEl = document.getElementById('tnxC'); cEl.textContent = (q.change>0?'+':'')+fmt(q.change,3)+' bps'; cEl.className='sub '+cc(q.change);
+  let sig, cls;
+  if (q.change > 0.05)       { sig = 'Yields rising — headwind for Gold'; cls = 'down'; }
+  else if (q.change < -0.05) { sig = 'Yields falling — supports Gold'; cls = 'up'; }
+  else                        { sig = 'Yields steady — watch direction'; cls = 'neutral'; }
+  const nEl = document.getElementById('tnxN'); nEl.textContent = sig; nEl.className = 'note ' + cls;
+  const sEl = document.getElementById('tnxSignal'); sEl.textContent = sig; sEl.className = 'signal-val ' + cls;
+  return q;
+}
+
+async function loadVIX() {
+  const q = await fetchQ('^VIX');
+  if (!q) return null;
+  const v = q.price;
+  document.getElementById('vixV').textContent = fmt(v);
+  const cEl = document.getElementById('vixC'); cEl.textContent = chgStr(q); cEl.className = 'sub ' + cc(q.change);
+  const pct = Math.min(100, (v / 50) * 100);
+  const bar = document.getElementById('vixBar'); bar.style.width = pct + '%';
+  let reg, col, bCls;
+  if (v < 15)      { reg='Calm — normal size OK';           col='#4caf6e'; bCls='b-grn'; }
+  else if (v < 20) { reg='Moderate — trade normally';       col='#d4870a'; bCls='b-ora'; }
+  else if (v < 30) { reg='Elevated — reduce size now';      col='#d85a30'; bCls='b-ora'; }
+  else             { reg='High fear — smallest size only';  col='#e05555'; bCls='b-red'; }
+  bar.style.background = col;
+  document.getElementById('vixR').innerHTML = `<span class="badge ${bCls}">${reg}</span>`;
+  return q;
+}
+
+async function loadGVZ() {
+  const q = await fetchQ('^GVZ');
+  if (!q) return null;
+  document.getElementById('gvzV').textContent = fmt(q.price);
+  const cEl = document.getElementById('gvzC'); cEl.textContent = chgStr(q); cEl.className = 'sub ' + cc(q.change);
+  const high = q.price > 20;
+  const nEl = document.getElementById('gvzN');
+  nEl.textContent = high ? 'Gold vol elevated — widen stops today.' : 'Gold vol normal — standard stops OK.';
+  nEl.className = 'note ' + (high ? 'down' : 'up');
+  return q;
+}
+
+function computeEnv(dxy, tnx, vix) {
+  if (!dxy || !tnx || !vix) return;
+  let score = 0;
+  if (dxy.change < -0.2) score++; else if (dxy.change > 0.2) score--;
+  if (tnx.change < -0.05) score++; else if (tnx.change > 0.05) score--;
+  if (vix.price > 25) score++; else if (vix.price < 15) score--;
+  let label, note, cls;
+  if (score >= 2)       { label='Risk-off — Gold setups priority'; note='DXY weak, yields falling, fear elevated. Gold long bias supported by macro.'; cls='up'; }
+  else if (score <= -2) { label='Risk-on — Gold headwinds'; note='DXY strong, yields rising, market calm. Be very selective on Gold longs.'; cls='down'; }
+  else                  { label='Mixed signals'; note='No clear macro direction. Wait for price action to confirm before committing.'; cls='neutral'; }
+  const lEl = document.getElementById('envLabel'); lEl.textContent = label; lEl.className = 'val-md ' + cls;
+  document.getElementById('envNote').textContent = note;
+}
+
+async function loadMag7() {
+  const rows = await Promise.all(MAG7.map(async m => { const q = await fetchQ(m.t); return {...m, q}; }));
+  document.getElementById('mag7body').innerHTML = rows.map(r => {
+    const q = r.q;
+    const px  = q ? '$' + q.price.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) : 'N/A';
+    const chg = q ? (q.pct > 0 ? '+' : '') + q.pct.toFixed(2) + '%' : '—';
+    const cls = q ? cc(q.pct) : 'neutral';
+    return `<div class="mag-row">
+      <span style="font-size:12px;font-weight:600;min-width:46px;">${r.t}</span>
+      <span style="font-size:11px;color:var(--text3);min-width:72px;">${r.n}</span>
+      <span style="font-size:12px;font-weight:600;min-width:80px;text-align:right;">${px}</span>
+      <span style="font-size:12px;min-width:55px;text-align:right;" class="${cls}">${chg}</span>
+      <span style="font-size:10px;color:var(--text3);flex:1;text-align:right;">${r.w}</span>
+    </div>`;
+  }).join('');
+}
+
+async function refreshAll() {
+  document.getElementById('lastUpd').textContent = 'Refreshing...';
+  const [g, dxy, tnx, vix] = await Promise.all([loadGold(), loadDXY(), loadTNX(), loadVIX()]);
+  await Promise.all([loadGVZ(), loadMag7()]);
+  computeEnv(dxy, tnx, vix);
+  const now = getEST().toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+  document.getElementById('lastUpd').textContent = 'Updated ' + now + ' EST';
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+
+buildCalTabs();
+renderChecks();
+renderTrades();
+updateClock();
+setInterval(updateClock, 1000);
+refreshAll();
+</script>
+</body>
+</html>
